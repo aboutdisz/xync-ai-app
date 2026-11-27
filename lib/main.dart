@@ -11,102 +11,186 @@ class XyncApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'XYNC AI',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        brightness: Brightness.dark,
+      title: 'XYNC AI',
+      theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color(0xFF090914),
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF8657FF),
           brightness: Brightness.dark,
         ),
-        useMaterial3: true,
       ),
-      home: const LoginPage(),
+      home: const XyncHome(),
     );
   }
 }
 
-class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+class XyncHome extends StatefulWidget {
+  const XyncHome({super.key});
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  State<XyncHome> createState() => _XyncHomeState();
 }
 
-class _LoginPageState extends State<LoginPage> {
-  final username = TextEditingController();
-  final password = TextEditingController();
+class _XyncHomeState extends State<XyncHome> {
+  final controller = TextEditingController();
+  final messages = <Map<String, String>>[];
 
   @override
   void dispose() {
-    username.dispose();
-    password.dispose();
+    controller.dispose();
     super.dispose();
+  }
+
+  void sendMessage() {
+    final text = controller.text.trim();
+    if (text.isEmpty) return;
+
+    setState(() {
+      messages.add({'role': 'user', 'text': text});
+      messages.add({
+        'role': 'assistant',
+        'text': 'Pesan diterima. Koneksi backend AI sedang disiapkan.'
+      });
+      controller.clear();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(26),
-          child: Column(
-            children: [
-              const Icon(Icons.auto_awesome,
-                  size: 70, color: Color(0xFF9B76FF)),
-              const SizedBox(height: 18),
-              const Text('XYNC AI',
-                  style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold)),
-              const Text('Your AI assistant',
-                  style: TextStyle(color: Colors.white54)),
-              const SizedBox(height: 38),
-              TextField(
-                controller: username,
-                decoration: const InputDecoration(
-                  labelText: 'Username',
-                  prefixIcon: Icon(Icons.person_outline),
-                  border: OutlineInputBorder(),
-                ),
+      appBar: AppBar(
+        title: const Text(
+          'XYNC AI',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        actions: [
+          IconButton(
+            onPressed: () {
+              setState(() => messages.clear());
+            },
+            icon: const Icon(Icons.delete_outline),
+          ),
+        ],
+      ),
+      drawer: Drawer(
+        child: ListView(
+          children: [
+            const DrawerHeader(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.auto_awesome, size: 42),
+                  SizedBox(height: 12),
+                  Text('XYNC AI',
+                      style: TextStyle(
+                          fontSize: 24, fontWeight: FontWeight.bold)),
+                  Text('AI Assistant'),
+                ],
               ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: password,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Password',
-                  prefixIcon: Icon(Icons.lock_outline),
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Login backend belum disambungkan.',
+            ),
+            ListTile(
+              leading: const Icon(Icons.chat),
+              title: const Text('New Chat'),
+              onTap: () {
+                setState(() => messages.clear());
+                Navigator.pop(context);
+              },
+            ),
+            const ListTile(
+              leading: Icon(Icons.history),
+              title: Text('Riwayat Chat'),
+            ),
+            const ListTile(
+              leading: Icon(Icons.person_outline),
+              title: Text('Profil'),
+            ),
+            const ListTile(
+              leading: Icon(Icons.settings_outlined),
+              title: Text('Pengaturan'),
+            ),
+          ],
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: messages.isEmpty
+                ? const Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.auto_awesome,
+                            size: 65, color: Color(0xFF9B76FF)),
+                        SizedBox(height: 16),
+                        Text('Halo, selamat datang di XYNC AI',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.bold)),
+                        SizedBox(height: 8),
+                        Text('Ada yang bisa saya bantu?',
+                            style: TextStyle(color: Colors.white54)),
+                      ],
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: messages.length,
+                    itemBuilder: (context, index) {
+                      final item = messages[index];
+                      final isUser = item['role'] == 'user';
+
+                      return Align(
+                        alignment: isUser
+                            ? Alignment.centerRight
+                            : Alignment.centerLeft,
+                        child: Container(
+                          constraints: const BoxConstraints(maxWidth: 300),
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: isUser
+                                ? const Color(0xFF7546D8)
+                                : const Color(0xFF202033),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Text(item['text']!),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: controller,
+                      onSubmitted: (_) => sendMessage(),
+                      decoration: InputDecoration(
+                        hintText: 'Tanyakan sesuatu...',
+                        filled: true,
+                        fillColor: const Color(0xFF202033),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: BorderSide.none,
                         ),
                       ),
-                    );
-                  },
-                  child: const Text('LOGIN'),
-                ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    onPressed: sendMessage,
+                    icon: const Icon(Icons.send),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-              const Text(
-                'Belum punya akses? Beli akun melalui website XYNC.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white54),
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
